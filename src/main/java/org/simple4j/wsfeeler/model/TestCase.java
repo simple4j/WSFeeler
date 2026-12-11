@@ -101,8 +101,20 @@ public class TestCase implements Callable<Boolean>, ReportGenerator
 
 	public TestCase(File testCaseDirectory, TestSuite testSuite, TestCase parent)
 	{
+		if(testCaseDirectory.getName().matches("\\s"))
+		{
+			throw new RuntimeException("Test case directory name has space characters:"+testCaseDirectory.getName());
+		}
+		if(testCaseDirectory.getName().contains(";") || testCaseDirectory.getName().contains(":"))
+		{
+			throw new RuntimeException("Test case directory name has colon and/or semicolon characters:"+testCaseDirectory.getName());
+		}
 		this.testSuite = testSuite;
 		this.name = testCaseDirectory.getAbsolutePath().substring(this.testSuite.getTestSuiteDirectory().getAbsolutePath().length());
+		
+		// to make the regex in includesExcludes.properties to be platform independent, the paths in the testcase names are changed to forward slash
+		if(this.name.contains("\\"))
+			this.name = this.name.replace('\\', '/');
 		this.shortName = testCaseDirectory.getName();
 		this.testCaseDirectory = testCaseDirectory;
 		this.parent = parent;
@@ -137,7 +149,7 @@ public class TestCase implements Callable<Boolean>, ReportGenerator
 		loadCustomVariables();
 		File[] children = this.testCaseDirectory.listFiles();
 		if(children == null || children.length == 0 )
-			return success;
+			return true;
 		List<File> sortedChildren = this.sortFiles(children);
 //		List<File> sortedTestStepFiles = new ArrayList<File>();
 		List<File> sortedTestCaseDirectories = new ArrayList<File>();
@@ -195,11 +207,14 @@ public class TestCase implements Callable<Boolean>, ReportGenerator
 //				}
 //			}
 //		}
+		if(success == null)
+			return true;
 		return success;
 		}
 		catch(Throwable t)
 		{
 			success = false;
+			this.testSuite.addFailedTestCases(this);
 			logger.error("Error while executing test case {}",  this, t);
 			return success;
 		}
