@@ -43,6 +43,8 @@ public class TestSuite
 	private List<TestCase> testCases = null;
 	private String includesTestCasesRegex = null;
 	private String excludesTestCasesRegex = null;
+	private String includesTestStepsRegex = null;
+	private String excludesTestStepsRegex = null;
 	private int testCaseExecutorThreadPoolSize = 5;
 	private ApplicationContext connectorsApplicationContext = null;
 	private File testSuiteDirectory = null;
@@ -206,22 +208,33 @@ public class TestSuite
 	 */
 	public boolean execute()
 	{
-		this.initPath();
-		this.initVariables();
-		this.loadCustomVariables();
-		logger.debug("Testcase variables after loading custom variables {}", this.testSuiteVariables);
-		this.loadIncludesExcludes();
-		this.loadConnectors();
-		File testcasesDir = new File(this.testSuiteDirectory,"/testcases");
-		this.testCases = testCaseExecutor.execute(testcasesDir, this);
-		
-		this.generateReport();
-		if(this.failedTestCases.size() > 0)
+		try
 		{
-			return false;
+			startTimeMillisec = System.currentTimeMillis();
+			this.initPath();
+			this.initVariables();
+			this.loadCustomVariables();
+			logger.debug("Testcase variables after loading custom variables {}", this.testSuiteVariables);
+			this.loadIncludesExcludes();
+			this.loadConnectors();
+			File testcasesDir = new File(this.testSuiteDirectory,"/testcases");
+			this.testCases = testCaseExecutor.execute(testcasesDir, this);
+			
+			this.generateReport();
+			if(this.failedTestCases.size() > 0)
+			{
+				return false;
+			}
+			return true;
 		}
-		return true;
+		finally
+		{
+			endTimeMillisec = System.currentTimeMillis();
+		}
 	}
+	
+	private long startTimeMillisec = 0;
+	private long endTimeMillisec = 0;
 
 	private void generateReport()
 	{
@@ -258,6 +271,9 @@ public class TestSuite
 				includesExcludes.load(is);
 				this.includesTestCasesRegex = includesExcludes.getProperty("includesTestCasesRegex");
 				this.excludesTestCasesRegex = includesExcludes.getProperty("excludesTestCasesRegex");
+				
+				this.includesTestStepsRegex = includesExcludes.getProperty("includesTestStepsRegex");
+				this.excludesTestStepsRegex = includesExcludes.getProperty("excludesTestStepsRegex");
 			}
 		} catch (IOException e)
 		{
@@ -308,17 +324,27 @@ public class TestSuite
 		return new File(resource.getFile());
 	}
 
-	public boolean canExecute(String testCaseName)
+	public boolean canExecuteTestCase(String testCaseName)
+	{
+		return this.canExecute(testCaseName, this.includesTestCasesRegex, this.excludesTestCasesRegex);
+	}
+	
+	public boolean canExecuteTestStep(String testStepName)
+	{
+		return this.canExecute(testStepName, this.includesTestStepsRegex, this.excludesTestStepsRegex);
+	}
+	
+	private boolean canExecute(String testCaseName, String includesRegex, String excludesRegex)
 	{
 		boolean ret = false;
 		
 		if(testCaseName == null)
 			return ret;
 		
-		if(this.includesTestCasesRegex != null && testCaseName.matches(this.includesTestCasesRegex))
+		if(includesRegex != null && testCaseName.matches(includesRegex))
 			ret = true;
 		
-		if(this.excludesTestCasesRegex != null && testCaseName.matches(this.excludesTestCasesRegex))
+		if(excludesRegex != null && testCaseName.matches(excludesRegex))
 			ret = false;
 		
 		return ret;
@@ -331,7 +357,6 @@ public class TestSuite
 		
 		logger.debug("getTestSuiteVariableValue {}", variableName);
 		
-//		variableName = variableName.replaceFirst("(TESTSUITE.)", "");
 		return this.testSuiteVariables.get(variableName);
 	}
 

@@ -18,9 +18,9 @@ public class DelayStep extends TestStep
 	}
 
 	@Override
-	public boolean execute()
+	protected boolean executeInternal()
 	{
-		logger.info("Entering execute:{}", this.name);
+		logger.info("Entering executeInternal:{}", this.name);
 		try
 		{
 	    	Object delayMilliSecondsObj = this.testStepVariables.get("delayMilliSeconds");
@@ -36,9 +36,8 @@ public class DelayStep extends TestStep
 		}
 		finally
 		{
-			logger.info("Exiting execute:{}", this.name);
+			logger.info("Exiting executeInternal:{}", this.name);
 		}
-		this.setSuccess(true);
 		return true;
 	}
 

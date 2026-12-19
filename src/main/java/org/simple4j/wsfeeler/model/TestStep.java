@@ -43,29 +43,49 @@ public abstract class TestStep implements ReportGenerator
 	 * Test step variables
 	 */
 	public Map<String, Object> testStepVariables = null;
-	private Boolean success = null;
+	private ExecutionResult executionResult = null;
 	
-	/**
-	 * Result of the test step execution
-	 * @return - true if successful
-	 */
-	public Boolean getSuccess()
+	public enum ExecutionResult
 	{
-		return success;
+		PASS,SKIP,FAIL,ERROR
 	}
 
-	public void setSuccess(Boolean success)
+	/**
+	 * Execution result of the step
+	 * @return
+	 */
+	public ExecutionResult getExecutionResult()
 	{
-		this.success = success;
+		return executionResult;
+	}
+
+	public void setExecutionResult(ExecutionResult executionResult)
+	{
+		this.executionResult = executionResult;
 	}
 
 	public TestStep(Map<String, Object> testStepInputVariables, File testStepInputFile, TestCase parent, TestSuite testSuite)
 	{
+		
+		if(testStepInputFile.getName().matches("\\s"))
+		{
+			throw new RuntimeException("Test step name has space characters:"+testStepInputFile.getName());
+		}
+		if(testStepInputFile.getName().contains(";") || testStepInputFile.getName().contains(":"))
+		{
+			throw new RuntimeException("Test step name has colon and/or semicolon characters:"+testStepInputFile.getName());
+		}
+
 		this.testStepVariables=testStepInputVariables;
 		this.testStepInputFile = testStepInputFile;
 		this.testSuite = testSuite;
 		String testStepAbsolutePath = testStepInputFile.getAbsolutePath();
 		this.name = testStepAbsolutePath.substring(this.testSuite.getTestSuiteDirectory().getAbsolutePath().length(),testStepAbsolutePath.length()-"input.properties".length());
+
+		// to make the regex in includesExcludes.properties to be platform independent, the paths in the testcase names are changed to forward slash
+		if(this.name.contains("\\"))
+			this.name = this.name.replace('\\', '/');
+
 		String inputFileName = testStepInputFile.getName();
 		logger.info("inputFileName {}", inputFileName);
 		this.shortName = inputFileName.substring(0,inputFileName.length()-"-input.properties".length());
@@ -74,11 +94,42 @@ public abstract class TestStep implements ReportGenerator
 	}
 
 	/**
-	 * Abstract entry point method to execute the test step
+	 * Entry point method to execute the test step
 	 * 
 	 * @return true if success
 	 */
-	public abstract boolean execute();
+	public boolean execute()
+	{
+		try
+		{
+			if(!this.testSuite.canExecuteTestStep(name))
+			{
+				logger.info("Skipping test step {} because of includesExcludes.properties", name);
+				this.setExecutionResult(ExecutionResult.SKIP);
+				return true;
+			}
+			
+			boolean success = this.executeInternal();
+			if(success)
+				this.setExecutionResult(ExecutionResult.PASS);
+			else
+				this.setExecutionResult(ExecutionResult.FAIL);
+			
+			return success;
+		}
+		catch(RuntimeException | Error e)
+		{
+			this.setExecutionResult(ExecutionResult.ERROR);
+			throw e;
+		}
+	}
+	
+	/**
+	 * Abstract subclass entry point method to execute the test step
+	 * 
+	 * @return true if success
+	 */
+	protected abstract boolean executeInternal();
 	
 	/**
 	 * Get test step property for cross reference
@@ -110,7 +161,7 @@ public abstract class TestStep implements ReportGenerator
 		StringBuilder builder = new StringBuilder();
 		builder.append(super.toString()).append(" [name=").append(name).append(", shortName=").append(shortName)
 				.append(", testStepInputFile=").append(testStepInputFile).append(", testStepVariables=")
-				.append(testStepVariables).append(", success=").append(success).append("]");
+				.append(testStepVariables).append(", executionResult=").append(executionResult).append("]");
 		return builder.toString();
 	}
 
@@ -121,20 +172,21 @@ public abstract class TestStep implements ReportGenerator
 	public void generateReport(int level)
 	{
 		StringBuilder indentation = this.testSuite.getIndentation(level);
-		if(this.success == null)
+		if( ExecutionResult.SKIP.equals(this.executionResult))
 		{
 			logger.info("{}SKIPPED {}", indentation, this.shortName);
 		}
-		else
+		if( ExecutionResult.PASS.equals(this.executionResult))
 		{
-			if(this.success)
-			{
-				logger.info("{}PASSED  {}", indentation, this.shortName);
-			}
-			else
-			{
-				logger.info("{}FAiLED  {}", indentation, this.shortName);
-			}
+			logger.info("{}PASSED  {}", indentation, this.shortName);
+		}
+		if( ExecutionResult.FAIL.equals(this.executionResult))
+		{
+			logger.info("{}FAiLED  {}", indentation, this.shortName);
+		}
+		if( ExecutionResult.ERROR.equals(this.executionResult))
+		{
+			logger.info("{}ERRORED  {}", indentation, this.shortName);
 		}
 	}
 

@@ -32,9 +32,9 @@ public class WSTestStep extends TestStep
 	}
 
 	@Override
-	public boolean execute()
+	protected boolean executeInternal()
 	{
-		logger.info("Entering execute:{}", this.name);
+		logger.info("Entering executeInternal:{}", this.name);
 		try
 		{
 			ICaller caller = null;
@@ -133,7 +133,6 @@ public class WSTestStep extends TestStep
 					} catch (EvalError e)
 	        		{
 						logger.error("Error while setting variable for BeanShell step: {} key: {} vaue: {}", this.name, entry.getKey(), value, e);
-			            this.setSuccess(false);
 			            return false;
 					}
 	                this.testStepVariables.put(entry.getKey(), ""+value);
@@ -148,7 +147,6 @@ public class WSTestStep extends TestStep
 				} catch (EvalError e)
 	    		{
 					logger.error("Error while evaluating ASSERT: {} in step: {}", this.name, assertionExpression, e);
-		            this.setSuccess(false);
 		            return false;
 				}
 	            if(stepResult instanceof Boolean)
@@ -157,28 +155,24 @@ public class WSTestStep extends TestStep
 	                {
 	                    logger.info("FAILURE: Teststep "+ this.name +" for assertion "+assertionExpression);
 	                    logger.info("Test step variables are "+testStepOutputVariables);
-	                    this.setSuccess(false);
 	                    return false;
 	                }
 	            }
 	            else
 	            {
 	                logger.info("FAILURE: Assertion expression "+assertionExpression+" return non-boolean value "+ stepResult + " of type "+stepResult.getClass());
-	                this.setSuccess(false);
 	                return false;
 	            }
 	        }
-	        this.setSuccess(true);
 	        return true;
 		} catch (IOException e)
 		{
 			logger.error("Error while executing step {}", this.name, e);
-            this.setSuccess(false);
             return false;
 		}
 		finally
 		{
-			logger.info("Exiting execute:{}", this.name);
+			logger.info("Exiting executeInternal:{}", this.name);
 		}
 	}
 

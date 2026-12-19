@@ -22,9 +22,9 @@ public class BeanShellStep extends TestStep
 	}
 
 	@Override
-	public boolean execute()
+	protected boolean executeInternal()
 	{
-		logger.info("Entering execute:{}", this.name);
+		logger.info("Entering executeInternal:{}", this.name);
 		try
 		{
 	    	Object assertionExpressionnObj = this.testStepVariables.get("ASSERT");
@@ -57,14 +57,12 @@ public class BeanShellStep extends TestStep
 	                if(!((Boolean)result))
 	                {
 	                    logger.info("FAILURE: Teststep "+ this.name +" for assertion "+assertionExpression);
-	                    this.setSuccess(false);
 	                    return false;
 	                }
 	            }
 	            else
 	            {
 	                logger.info("FAILURE: Assertion expression "+assertionExpression+" return non-boolean value "+ result + " of type "+result.getClass());
-	                this.setSuccess(false);
 	                return false;
 	            }
 	    	}
@@ -75,9 +73,8 @@ public class BeanShellStep extends TestStep
 		}
 		finally
 		{
-			logger.info("Exiting execute:{}", this.name);
+			logger.info("Exiting executeInternal:{}", this.name);
 		}
-		this.setSuccess(true);
 		return true;
 	}
 

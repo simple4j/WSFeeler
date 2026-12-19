@@ -140,7 +140,7 @@ public class TestCase implements Callable<Boolean>, ReportGenerator
 		try
 		{
 		logger.info("Inside execute:{}", name);
-		if(!this.testSuite.canExecute(name))
+		if(!this.testSuite.canExecuteTestCase(name))
 		{
 			logger.info("Skipping test case {} because of includesExcludes.properties", name);
 			return true;
@@ -293,9 +293,8 @@ public class TestCase implements Callable<Boolean>, ReportGenerator
 				{
 	        		ret = step.execute();
 				}
-				catch ( Throwable t)
+				catch (Throwable t)
 				{
-					step.setSuccess(false);
 					ret = false;
 					logger.error("Error while executing step {}",  step, t);
 				}
