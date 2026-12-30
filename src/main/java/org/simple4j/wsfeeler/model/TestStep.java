@@ -64,13 +64,11 @@ public abstract class TestStep implements ReportGenerator
 
 	public String getFailureErrorReason()
 	{
-		logger.info("Inside getFailureErrorReason {}", this.name);
 		return failureErrorReason;
 	}
 
 	public void setFailureErrorReason(String failureErrorReason)
 	{
-		logger.info("Inside setFailureErrorReason {}", this.name);
 		this.failureErrorReason = failureErrorReason;
 	}
 

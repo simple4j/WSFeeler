@@ -178,70 +178,69 @@ public class TestCase implements Callable<ExecutionResult>, ReportGenerator
 		try
 		{
 			this.startTimeMillisec = System.currentTimeMillis();
-		logger.info("Inside execute:{}", name);
-		if(!this.testSuite.canExecuteTestCase(name))
-		{
-			logger.info("SKIPPING: Testcase {} because of includesExcludes.properties", this.name);
-			this.setExecutionResult(ExecutionResult.SKIP);
-			return;
-		}
-		initVariables();
-		loadCustomVariables();
-		File[] children = this.testCaseDirectory.listFiles();
-		if(children == null || children.length == 0 )
-		{
-			logger.info("SKIPPING: Testcase {} because of no sub-TestCase or TestSteps", this.name);
-			this.setExecutionResult(ExecutionResult.SKIP);
-			return;
-		}
-		List<File> sortedChildren = this.sortFiles(children);
-		List<File> sortedTestCaseDirectories = new ArrayList<File>();
-		boolean hasTestStepsOrTestCases = false;
-		for (int i=0 ; i < sortedChildren.size() ; i++)
-		{
-			File child = sortedChildren.get(i);
-			if(child.getName().endsWith("input.properties"))
+			logger.info("Inside execute:{}", name);
+			if(!this.testSuite.canExecuteTestCase(name))
 			{
-				if(sortedTestCaseDirectories.size() > 0)
+				logger.info("SKIPPING: Testcase {} because of includesExcludes.properties", this.name);
+				this.setExecutionResult(ExecutionResult.SKIP);
+				return;
+			}
+			initVariables();
+			loadCustomVariables();
+			File[] children = this.testCaseDirectory.listFiles();
+			if(children == null || children.length == 0 )
+			{
+				logger.info("SKIPPING: Testcase {} because of no sub-TestCase or TestSteps", this.name);
+				this.setExecutionResult(ExecutionResult.SKIP);
+				return;
+			}
+			List<File> sortedChildren = this.sortFiles(children);
+			List<File> sortedTestCaseDirectories = new ArrayList<File>();
+			boolean hasTestStepsOrTestCases = false;
+			for (int i=0 ; i < sortedChildren.size() ; i++)
+			{
+				File child = sortedChildren.get(i);
+				if(child.getName().endsWith("input.properties"))
 				{
-					executeTestCases(sortedTestCaseDirectories);
-					if(ExecutionResult.ERROR.equals(this.executionResult) || ExecutionResult.FAIL.equals(this.executionResult))
-						return;
-
-					sortedTestCaseDirectories.clear();
+					if(sortedTestCaseDirectories.size() > 0)
+					{
+						executeTestCases(sortedTestCaseDirectories);
+						if(ExecutionResult.ERROR.equals(this.executionResult) || ExecutionResult.FAIL.equals(this.executionResult))
+							return;
+	
+						sortedTestCaseDirectories.clear();
+					}
+					hasTestStepsOrTestCases = true;
+		            executeTestStep(child);
+		            if(ExecutionResult.FAIL.equals(this.executionResult)
+		            		|| ExecutionResult.ERROR.equals(this.executionResult))
+		            {
+		                return;
+		            }
+	
 				}
-				hasTestStepsOrTestCases = true;
-	            executeTestStep(child);
-	            if(ExecutionResult.FAIL.equals(this.executionResult)
-	            		|| ExecutionResult.ERROR.equals(this.executionResult))
-	            {
-	                return;
-	            }
-
+				else if(child.isDirectory() && child.exists())
+				{
+					hasTestStepsOrTestCases = true;
+					sortedTestCaseDirectories.add(child);
+				}
 			}
-			else if(child.isDirectory() && child.exists())
-			{
-				hasTestStepsOrTestCases = true;
-				sortedTestCaseDirectories.add(child);
-			}
-		}
-		
-		if(sortedTestCaseDirectories.size() > 0)
-		{
-			executeTestCases(sortedTestCaseDirectories);
-
-		}
-
-		if(hasTestStepsOrTestCases)
-		{
-			this.setExecutionResult(ExecutionResult.PASS);
-		}
-		else
-		{
-			logger.info("SKIPPING: Testcase {} because of no sub-TestCase or TestSteps", this.name);
-			this.setExecutionResult(ExecutionResult.SKIP);
-		}
 			
+			if(sortedTestCaseDirectories.size() > 0)
+			{
+				executeTestCases(sortedTestCaseDirectories);
+	
+			}
+	
+			if(hasTestStepsOrTestCases)
+			{
+				this.setExecutionResult(ExecutionResult.PASS);
+			}
+			else
+			{
+				logger.info("SKIPPING: Testcase {} because of no sub-TestCase or TestSteps", this.name);
+				this.setExecutionResult(ExecutionResult.SKIP);
+			}
 		}
 		catch(Throwable t)
 		{
@@ -458,7 +457,6 @@ public class TestCase implements Callable<ExecutionResult>, ReportGenerator
 			if(key.startsWith("TESTSUITE/"))
 			{
 				logger.info("Starts with TESTSUITE/");
-//				key = key.substring(10);
 				return this.testSuite.getTestSuiteVariableValue(key);
 			}
 			else

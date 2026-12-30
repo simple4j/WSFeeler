@@ -186,16 +186,8 @@ public class TestSuite
             File testSuiteVariablesFile = new File(this.testSuiteDirectory,"/tsvariables.properties");
             if(testSuiteVariablesFile.exists())
             {
-			variablesStream = new FileInputStream(testSuiteVariablesFile);
-//            if(variablesStream == null)
-//            {
-//                logger.error("InputSteam is null when loading from classpath:/tsvariables.properties");
-//                return;
-//            }
-			testSuiteVariables = ConfigLoader.loadVariables(variablesStream , testSuiteVariables, "TESTSUITE/");
-			
-//			File testSuiteVariables = ConfigLoader.getClassPathFile("/tsvariables.properties");
-//			this.testSuiteDirectory = testSuiteVariables.getParentFile();
+				variablesStream = new FileInputStream(testSuiteVariablesFile);
+				testSuiteVariables = ConfigLoader.loadVariables(variablesStream , testSuiteVariables, "TESTSUITE/");
             }
         } catch (EvalError e)
 		{
@@ -314,7 +306,8 @@ public class TestSuite
 	}
 
     /** Merge env vars and system properties. System properties override env vars. */
-    public Map<String, String> getProperties() {
+    public Map<String, String> getProperties()
+    {
         Map<String, String> result = new TreeMap<>();            // sorted keys, easier to read
 
         result.putAll(System.getenv());                          // 1. environment variables first
@@ -328,7 +321,6 @@ public class TestSuite
 
 	private void generateTestCaseReportNodes(StringBuilder reportXML, List<TestCase> testCases)
 	{
-		logger.info("Inside generateTestCaseReportNodes testCase.size() : {}", testCases.size());
 		StringBuilder indentation1 = this.getIndentation(1);
 		StringBuilder indentation2 = this.getIndentation(2);
 		for(int i = 0 ; i < testCases.size() ; i++)
@@ -354,12 +346,12 @@ public class TestSuite
         		reportXML.append(indentation2).append("<error message=\"").append(escapeChars4Attribute(testCase.getErrorInstance().getMessage()));
         		reportXML.append("\" type=\"").append(testCase.getErrorInstance().getClass());
         		reportXML.append("\" />\n");
-        		reportXML.append(indentation2).append("<system-err><![CDATA[").append(testCase.getFailureErrorReason()).append("]]></system-err>\n");
+        		reportXML.append(indentation2).append("<system-err><![CDATA[\n").append(testCase.getFailureErrorReason()).append("\n]]></system-err>\n");
     		}
     		
     		
-    		reportXML.append(indentation2).append("<system-out><![CDATA[").append(testCase.getExecutionOutput4Report());
-    		reportXML.append("]]></system-out>\n");
+    		reportXML.append(indentation2).append("<system-out><![CDATA[\n").append(testCase.getExecutionOutput4Report());
+    		reportXML.append("\n]]></system-out>\n");
     		reportXML.append(indentation1).append("</testcase>\n");
     	}
 	}

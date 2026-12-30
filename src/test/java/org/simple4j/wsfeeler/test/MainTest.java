@@ -34,10 +34,6 @@ public class MainTest
 
 	private static void exposePOJOAsHTTPService()
 	{
-//		ApplicationContext ac = new ClassPathXmlApplicationContext("ws/main-appCntxt.xml");
-//		SparkJavaHTTPExposer sparkJavaHTTPExposer = new SparkJavaHTTPExposer(ac);
-//		sparkJavaHTTPExposer.expose();
-		
 	}
 
 	private static void startWebService()
