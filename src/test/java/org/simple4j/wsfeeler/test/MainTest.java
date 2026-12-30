@@ -96,16 +96,29 @@ public class MainTest
 		TestSuite ts = new TestSuite();
 		ts.setTestApplicationContext(UserWS.ac);
 		boolean success = ts.execute();
-		List<String> tcPaths = new ArrayList<String>();
+		
+		List<String> failedTCPaths = new ArrayList<String>();
 		if(ts.getFailedTestCases() != null)
 		{
 			for (Iterator<TestCase> iterator = ts.getFailedTestCases().iterator(); iterator.hasNext();)
 			{
 				TestCase tc = (TestCase) iterator.next();
-				tcPaths.add(tc.getName());
+				failedTCPaths.add(tc.getName());
 			}
 		}
-		Assert.assertTrue("Failed testcases are :" + tcPaths, success);
+
+		List<String> erroredTCPaths = new ArrayList<String>();
+		if(ts.getErroredTestCases() != null)
+		{
+			for (Iterator<TestCase> iterator = ts.getErroredTestCases().iterator(); iterator.hasNext();)
+			{
+				TestCase tc = (TestCase) iterator.next();
+				erroredTCPaths.add(tc.getName());
+			}
+		}
+
+		Assert.assertTrue("Failed testcases are :" + failedTCPaths + "Errored testcases are :" + erroredTCPaths, 
+				(!success && failedTCPaths.contains("/testcases/validationFailures/400-Fail") && erroredTCPaths.contains("/testcases/validationFailures/500-Error")));
 	}
 
 }

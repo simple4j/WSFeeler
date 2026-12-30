@@ -2,6 +2,8 @@ package org.simple4j.wsfeeler.model;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -132,8 +134,9 @@ public class WSTestStep extends TestStep
 						bsh.set(entry.getKey(), ""+value);
 					} catch (EvalError e)
 	        		{
-						logger.error("Error while setting variable for BeanShell step: {} key: {} vaue: {}", this.name, entry.getKey(), value, e);
-			            return false;
+						String errorStr = "Error while setting variable for BeanShell step: "+this.name+" key: "+entry.getKey()+" vaue: "+ value;
+						this.setFailureErrorReason(errorStr);
+						throw new RuntimeException(errorStr, e);
 					}
 	                this.testStepVariables.put(entry.getKey(), ""+value);
 	            }
@@ -146,29 +149,36 @@ public class WSTestStep extends TestStep
 					stepResult = bsh.eval(assertionExpression);
 				} catch (EvalError e)
 	    		{
-					logger.error("Error while evaluating ASSERT: {} in step: {}", this.name, assertionExpression, e);
-		            return false;
+					String errorStr = "Error while evaluating ASSERT: "+this.name+" in step: "+assertionExpression;
+					this.setFailureErrorReason(errorStr);
+					throw new RuntimeException(errorStr, e);
 				}
 	            if(stepResult instanceof Boolean)
 	            {
 	                if(!((Boolean)stepResult))
 	                {
-	                    logger.info("FAILURE: Teststep "+ this.name +" for assertion "+assertionExpression);
+						String errorStr = "FAILURE: Teststep "+this.name+" for assertion "+assertionExpression;
+						this.setFailureErrorReason(errorStr);
+
+						logger.info(errorStr);
 	                    logger.info("Test step variables are "+testStepOutputVariables);
 	                    return false;
 	                }
 	            }
 	            else
 	            {
-	                logger.info("FAILURE: Assertion expression "+assertionExpression+" return non-boolean value "+ stepResult + " of type "+stepResult.getClass());
+					String errorStr = "FAILURE: Assertion expression "+assertionExpression+" return non-boolean value "+ stepResult + " of type "+stepResult.getClass();
+					this.setFailureErrorReason(errorStr);
+
+	                logger.info(errorStr);
 	                return false;
 	            }
 	        }
 	        return true;
-		} catch (IOException e)
+		}
+		catch (IOException e)
 		{
-			logger.error("Error while executing step {}", this.name, e);
-            return false;
+			throw new RuntimeException(e);
 		}
 		finally
 		{

@@ -6,6 +6,14 @@ public interface ReportGenerator
 	/**
 	 * Generates report and prints out in the logger
 	 * @param level
+	 * @return  - String used in the logger
 	 */
-	public void generateReport(int level);
+	public String generateReport(int level);
+	
+	/**
+	 * Return the reason for failure or error
+	 * 
+	 * @return
+	 */
+	public String getFailureErrorReason();
 }

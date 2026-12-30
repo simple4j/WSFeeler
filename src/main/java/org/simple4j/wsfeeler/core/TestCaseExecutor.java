@@ -10,6 +10,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import org.simple4j.wsfeeler.model.ExecutionResult;
 import org.simple4j.wsfeeler.model.TestCase;
 import org.simple4j.wsfeeler.model.TestSuite;
 import org.slf4j.Logger;
@@ -84,14 +85,14 @@ public class TestCaseExecutor
 		logger.info("Entering execute {}", testCaseDirectories);
 		try
 		{
-	        List<Future<Boolean>> futures = new ArrayList<Future<Boolean>>(testCaseDirectories.size());
+	        List<Future<ExecutionResult>> futures = new ArrayList<Future<ExecutionResult>>(testCaseDirectories.size());
 	        List<TestCase> testCases = new ArrayList<TestCase>(testCaseDirectories.size());
 	        for (int i = 0; i < testCaseDirectories.size(); i++) {
 	            logger.info("Submitting :"+testCaseDirectories.get(i));
 	            if(testCaseDirectories.get(i).isDirectory())
 	            {
 	            	TestCase tc = new TestCase(testCaseDirectories.get(i), testSuite, this.parent);
-	            	Future<Boolean> future = this.getTestCasesExecutorService(testSuite.getTestCaseExecutorThreadPoolSize()).submit(tc);
+	            	Future<ExecutionResult> future = this.getTestCasesExecutorService(testSuite.getTestCaseExecutorThreadPoolSize()).submit(tc);
 	            	testCases.add(tc);
 	            	futures.add(future);
 	            }

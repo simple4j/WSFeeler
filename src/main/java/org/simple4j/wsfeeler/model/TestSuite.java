@@ -7,12 +7,16 @@ import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.URL;
 import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.TreeMap;
 import java.util.UUID;
 
 import org.simple4j.wsclient.exception.SystemException;
@@ -51,6 +55,9 @@ public class TestSuite
 	private boolean isClasspathTestSuiteRoot;
 	private TestCaseExecutor testCaseExecutor = new TestCaseExecutor(null);
     private List<TestCase> failedTestCases = new ArrayList<TestCase>();
+    private List<TestCase> erroredTestCases = new ArrayList<TestCase>();
+    private List<TestCase> passedTestCases = new ArrayList<TestCase>();
+    private List<TestCase> skippedTestCases = new ArrayList<TestCase>();
     private ApplicationContext testApplicationContext = null;
 
 	public String getTestSuiteRoot()
@@ -105,6 +112,30 @@ public class TestSuite
 		if(excludesTestCasesRegex!= null && excludesTestCasesRegex.trim().length()<=0)
 			this.excludesTestCasesRegex = null;
 		this.excludesTestCasesRegex = excludesTestCasesRegex;
+	}
+
+	public String getIncludesTestStepsRegex()
+	{
+		return includesTestStepsRegex;
+	}
+
+	public void setIncludesTestStepsRegex(String includesTestStepsRegex)
+	{
+		if(includesTestStepsRegex!= null && includesTestStepsRegex.trim().length()<=0)
+			this.includesTestStepsRegex = null;
+		this.includesTestStepsRegex = includesTestStepsRegex;
+	}
+
+	public String getExcludesTestStepsRegex()
+	{
+		return excludesTestStepsRegex;
+	}
+
+	public void setExcludesTestStepsRegex(String excludesTestStepsRegex)
+	{
+		if(excludesTestStepsRegex!= null && excludesTestStepsRegex.trim().length()<=0)
+			this.excludesTestStepsRegex = null;
+		this.excludesTestStepsRegex = excludesTestStepsRegex;
 	}
 
 	public int getTestCaseExecutorThreadPoolSize()
@@ -220,19 +251,128 @@ public class TestSuite
 			File testcasesDir = new File(this.testSuiteDirectory,"/testcases");
 			this.testCases = testCaseExecutor.execute(testcasesDir, this);
 			
-			this.generateReport();
-			if(this.failedTestCases.size() > 0)
-			{
-				return false;
-			}
-			return true;
 		}
 		finally
 		{
 			endTimeMillisec = System.currentTimeMillis();
 		}
+		this.generateReport();
+		this.generateJUnitReport();
+		if(this.failedTestCases.size() > 0)
+		{
+			return false;
+		}
+		return true;
 	}
 	
+	private void generateJUnitReport()
+	{
+		StringBuilder reportXML = new StringBuilder();
+		reportXML.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+		reportXML.append("<testsuite xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\"https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd\" version=\"3.0\" name=\"WSFeeler\"");
+		reportXML.append(" time=\"").append((endTimeMillisec-startTimeMillisec)/1000);
+		reportXML.append("\" tests=\"").append(this.passedTestCases.size() + this.skippedTestCases.size() + this.failedTestCases.size() + this.erroredTestCases.size());
+		reportXML.append("\" errors=\"").append(this.erroredTestCases.size());
+		reportXML.append("\" skipped=\"").append(this.skippedTestCases.size());
+		reportXML.append("\" failures=\"").append(this.failedTestCases.size());
+		reportXML.append("\">\n");
+		appendProperties(reportXML);
+    	generateTestCaseReportNodes(reportXML, this.passedTestCases);
+    	generateTestCaseReportNodes(reportXML, this.skippedTestCases);
+    	generateTestCaseReportNodes(reportXML, this.failedTestCases);
+    	generateTestCaseReportNodes(reportXML, this.erroredTestCases);
+		reportXML.append("</testsuite>\n");
+
+		Path path = Path.of("./target/surefire-reports/TEST-WSFeeler.xml");
+		try
+		{
+			Files.writeString(path, reportXML.toString(), StandardCharsets.UTF_8);
+		} catch (IOException e)
+		{
+			throw new RuntimeException(e);
+		}
+	}
+
+	private void appendProperties(StringBuilder reportXML)
+	{
+		StringBuilder indentation1 = this.getIndentation(1);
+		StringBuilder indentation2 = this.getIndentation(2);
+		reportXML.append(indentation1).append("<properties>\n");
+
+		Map<String, String> systemProperties = this.getProperties();
+		for (Map.Entry<String, String> entry : systemProperties.entrySet())
+		{
+			String key = entry.getKey();
+			String val = entry.getValue();
+			
+			reportXML.append(indentation2).append("<property name=\"").append(key);
+			reportXML.append("\" value=\"").append(val);
+			reportXML.append("\"/>\n");
+		}
+
+		reportXML.append(indentation1).append("</properties>\n");
+	}
+
+    /** Merge env vars and system properties. System properties override env vars. */
+    public Map<String, String> getProperties() {
+        Map<String, String> result = new TreeMap<>();            // sorted keys, easier to read
+
+        result.putAll(System.getenv());                          // 1. environment variables first
+
+        Properties props = System.getProperties();
+        for (String name : props.stringPropertyNames()) {        // 2. then properties on top (override)
+            result.put(name, props.getProperty(name));
+        }
+        return result;
+    }
+
+	private void generateTestCaseReportNodes(StringBuilder reportXML, List<TestCase> testCases)
+	{
+		logger.info("Inside generateTestCaseReportNodes testCase.size() : {}", testCases.size());
+		StringBuilder indentation1 = this.getIndentation(1);
+		StringBuilder indentation2 = this.getIndentation(2);
+		for(int i = 0 ; i < testCases.size() ; i++)
+    	{
+    		TestCase testCase = testCases.get(i);
+			reportXML.append(indentation1).append("<testcase name=\"").append(testCase.getName());
+    		reportXML.append("\" classname=\"WSFeeler\" time=\"").append(testCase.getExecutionTimeMillisec()/1000);
+    		reportXML.append("\">\n");
+    		
+    		if(testCase.getExecutionResult().equals(ExecutionResult.SKIP))
+    		{
+        		reportXML.append(indentation2).append("<skipped message=\"SKIPPED\"/>\n");
+    		}
+    		
+    		if(testCase.getExecutionResult().equals(ExecutionResult.FAIL))
+    		{
+        		reportXML.append(indentation2).append("<failure message=\"").append(escapeChars4Attribute(testCase.getFailureErrorReason()));
+        		reportXML.append("\" type=\"ASSERTION_FAILURE\" />\n");
+    		}
+    		
+    		if(testCase.getExecutionResult().equals(ExecutionResult.ERROR))
+    		{
+        		reportXML.append(indentation2).append("<error message=\"").append(escapeChars4Attribute(testCase.getErrorInstance().getMessage()));
+        		reportXML.append("\" type=\"").append(testCase.getErrorInstance().getClass());
+        		reportXML.append("\" />\n");
+        		reportXML.append(indentation2).append("<system-err><![CDATA[").append(testCase.getFailureErrorReason()).append("]]></system-err>\n");
+    		}
+    		
+    		
+    		reportXML.append(indentation2).append("<system-out><![CDATA[").append(testCase.getExecutionOutput4Report());
+    		reportXML.append("]]></system-out>\n");
+    		reportXML.append(indentation1).append("</testcase>\n");
+    	}
+	}
+
+	private Object escapeChars4Attribute(String string)
+	{
+		string = string.replaceAll("[&]", "&amp;");
+		string = string.replaceAll("[']", "&apos;");
+		string = string.replaceAll("[<]", "&lt;");
+		string = string.replaceAll("[>]", "&gt;");
+		return string.replaceAll("[\"]", "&quot;");
+	}
+
 	private long startTimeMillisec = 0;
 	private long endTimeMillisec = 0;
 
@@ -269,11 +409,11 @@ public class TestSuite
 			{
 				is = new FileInputStream(file);
 				includesExcludes.load(is);
-				this.includesTestCasesRegex = includesExcludes.getProperty("includesTestCasesRegex");
-				this.excludesTestCasesRegex = includesExcludes.getProperty("excludesTestCasesRegex");
+				this.setIncludesTestCasesRegex(includesExcludes.getProperty("includesTestCasesRegex"));
+				this.setExcludesTestCasesRegex(includesExcludes.getProperty("excludesTestCasesRegex"));
 				
-				this.includesTestStepsRegex = includesExcludes.getProperty("includesTestStepsRegex");
-				this.excludesTestStepsRegex = includesExcludes.getProperty("excludesTestStepsRegex");
+				this.setIncludesTestStepsRegex(includesExcludes.getProperty("includesTestStepsRegex"));
+				this.setExcludesTestStepsRegex(includesExcludes.getProperty("excludesTestStepsRegex"));
 			}
 		} catch (IOException e)
 		{
@@ -336,12 +476,12 @@ public class TestSuite
 	
 	private boolean canExecute(String testCaseName, String includesRegex, String excludesRegex)
 	{
-		boolean ret = false;
+		boolean ret = true;
 		
 		if(testCaseName == null)
-			return ret;
+			return false;
 		
-		if(includesRegex != null && testCaseName.matches(includesRegex))
+		if(includesRegex == null || testCaseName.matches(includesRegex))
 			ret = true;
 		
 		if(excludesRegex != null && testCaseName.matches(excludesRegex))
@@ -376,14 +516,45 @@ public class TestSuite
 		
 	}
 
-	public List<TestCase> getTestCases()
-	{
-		return testCases;
-	}
-
 	public List<TestCase> getFailedTestCases()
 	{
 		return failedTestCases;
+	}
+
+	public void addErroredTestCases(TestCase testCase)
+	{
+		erroredTestCases.add(testCase);
+		
+	}
+
+	public List<TestCase> getErroredTestCases()
+	{
+		return erroredTestCases;
+	}
+
+	public void addPassedTestCases(TestCase testCase)
+	{
+		passedTestCases.add(testCase);
+	}
+
+	public List<TestCase> getPassedTestCases()
+	{
+		return passedTestCases;
+	}
+
+	public void addSkippedTestCases(TestCase testCase)
+	{
+		skippedTestCases.add(testCase);
+	}
+
+	public List<TestCase> getSkippedTestCases()
+	{
+		return skippedTestCases;
+	}
+
+	public List<TestCase> getTestCases()
+	{
+		return testCases;
 	}
 
 	public StringBuilder getIndentation(int level)

@@ -50,19 +50,25 @@ public class BeanShellStep extends TestStep
 					}
 		        }
 		
-				Object result = bsh.eval(assertionExpression);
-				logger.info("result={}" , result);
-	            if(result instanceof Boolean)
+				Object stepResult = bsh.eval(assertionExpression);
+				logger.info("result={}" , stepResult);
+	            if(stepResult instanceof Boolean)
 	            {
-	                if(!((Boolean)result))
+	                if(!((Boolean)stepResult))
 	                {
-	                    logger.info("FAILURE: Teststep "+ this.name +" for assertion "+assertionExpression);
+						String errorStr = "FAILURE: Teststep "+this.name+" for assertion "+assertionExpression;
+						this.setFailureErrorReason(errorStr);
+
+						logger.info(errorStr);
 	                    return false;
 	                }
 	            }
 	            else
 	            {
-	                logger.info("FAILURE: Assertion expression "+assertionExpression+" return non-boolean value "+ result + " of type "+result.getClass());
+					String errorStr = "FAILURE: Assertion expression "+assertionExpression+" return non-boolean value "+ stepResult + " of type "+stepResult.getClass();
+					this.setFailureErrorReason(errorStr);
+
+	                logger.info(errorStr);
 	                return false;
 	            }
 	    	}

@@ -1,6 +1,8 @@
 package org.simple4j.wsfeeler.model;
 
 import java.io.File;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Map;
 
@@ -44,11 +46,7 @@ public abstract class TestStep implements ReportGenerator
 	 */
 	public Map<String, Object> testStepVariables = null;
 	private ExecutionResult executionResult = null;
-	
-	public enum ExecutionResult
-	{
-		PASS,SKIP,FAIL,ERROR
-	}
+	private String failureErrorReason = null;
 
 	/**
 	 * Execution result of the step
@@ -62,6 +60,18 @@ public abstract class TestStep implements ReportGenerator
 	public void setExecutionResult(ExecutionResult executionResult)
 	{
 		this.executionResult = executionResult;
+	}
+
+	public String getFailureErrorReason()
+	{
+		logger.info("Inside getFailureErrorReason {}", this.name);
+		return failureErrorReason;
+	}
+
+	public void setFailureErrorReason(String failureErrorReason)
+	{
+		logger.info("Inside setFailureErrorReason {}", this.name);
+		this.failureErrorReason = failureErrorReason;
 	}
 
 	public TestStep(Map<String, Object> testStepInputVariables, File testStepInputFile, TestCase parent, TestSuite testSuite)
@@ -96,30 +106,41 @@ public abstract class TestStep implements ReportGenerator
 	/**
 	 * Entry point method to execute the test step
 	 * 
-	 * @return true if success
+	 * @return ExecutionResult
 	 */
-	public boolean execute()
+	public ExecutionResult execute()
 	{
 		try
 		{
 			if(!this.testSuite.canExecuteTestStep(name))
 			{
 				logger.info("Skipping test step {} because of includesExcludes.properties", name);
-				this.setExecutionResult(ExecutionResult.SKIP);
-				return true;
+				this.executionResult = ExecutionResult.SKIP;
+				return this.executionResult;
 			}
 			
 			boolean success = this.executeInternal();
 			if(success)
-				this.setExecutionResult(ExecutionResult.PASS);
+				this.executionResult = ExecutionResult.PASS;
 			else
-				this.setExecutionResult(ExecutionResult.FAIL);
+				this.executionResult = ExecutionResult.FAIL;
 			
-			return success;
+			return this.executionResult;
 		}
 		catch(RuntimeException | Error e)
 		{
-			this.setExecutionResult(ExecutionResult.ERROR);
+			if(this.getFailureErrorReason() == null)
+			{
+				this.setFailureErrorReason("");
+			}
+			StringWriter sw = new StringWriter();
+			e.printStackTrace(new PrintWriter(sw));
+			String trace = sw.toString();
+			
+			String errorStr = this.getFailureErrorReason() + "\nError while executing step " + this.name + trace;
+			this.setFailureErrorReason(errorStr);
+			
+			this.executionResult = ExecutionResult.ERROR;
 			throw e;
 		}
 	}
@@ -166,28 +187,37 @@ public abstract class TestStep implements ReportGenerator
 	}
 
 	/**
-	 * Generates report and prints out in the logger
-	 * @param level
+	 * Generates report and prints out in the logger.
+	 * 
+	 * @param level to identify the level of indentation while generating the report
+	 * 
+	 * @return - String used in the logger
 	 */
-	public void generateReport(int level)
+	public String generateReport(int level)
 	{
-		StringBuilder indentation = this.testSuite.getIndentation(level);
+		StringBuilder retSB = this.testSuite.getIndentation(level);
+		
 		if( ExecutionResult.SKIP.equals(this.executionResult))
 		{
-			logger.info("{}SKIPPED {}", indentation, this.shortName);
+			retSB.append("SKIPPED ");
 		}
 		if( ExecutionResult.PASS.equals(this.executionResult))
 		{
-			logger.info("{}PASSED  {}", indentation, this.shortName);
+			retSB.append("PASSED  ");
 		}
 		if( ExecutionResult.FAIL.equals(this.executionResult))
 		{
-			logger.info("{}FAiLED  {}", indentation, this.shortName);
+			retSB.append("FAILED  ");
 		}
 		if( ExecutionResult.ERROR.equals(this.executionResult))
 		{
-			logger.info("{}ERRORED  {}", indentation, this.shortName);
+			retSB.append("ERRORED  ");
 		}
+		retSB.append(this.shortName);
+		String ret = retSB.toString();
+		logger.info(ret);
+		ret = "\n" + ret;
+		return ret;
 	}
 
 }
