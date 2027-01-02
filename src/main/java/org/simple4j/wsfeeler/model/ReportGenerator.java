@@ -11,7 +11,7 @@ public interface ReportGenerator
 	public String generateReport(int level);
 	
 	/**
-	 * Return the reason for failure or error
+	 * Return the reason text for failure or error
 	 * 
 	 * @return
 	 */

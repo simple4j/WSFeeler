@@ -87,22 +87,32 @@ public class TestCase implements Callable<ExecutionResult>, ReportGenerator
 	 */
 	private List<ReportGenerator> testStepTestCases = null;
 	
+	//Start fields for reporting
 	/**
 	 * Standard output from test case execution for reporting 
 	 */
 	private String executionOutput4Report = null;
 
 	/**
-	 * execution start time
+	 * Execution start time
 	 */
 	private long startTimeMillisec = 0;
 	
 	/**
-	 * execution end time
+	 * Execution end time
 	 */
 	private long endTimeMillisec = 0;
 	
+	/**
+	 * Throwable instance if the execution throw one resulting in error
+	 */
 	private Throwable errorInstance = null;
+	//End fields for reporting
+	
+	public String getName()
+	{
+		return name;
+	}
 
 	public ExecutionResult getExecutionResult()
 	{
@@ -120,21 +130,6 @@ public class TestCase implements Callable<ExecutionResult>, ReportGenerator
 				return;
 		}
 		this.executionResult = executionResult;
-	}
-
-	public String getName()
-	{
-		return name;
-	}
-
-	public String getExecutionOutput4Report()
-	{
-		return executionOutput4Report;
-	}
-
-	public Throwable getErrorInstance()
-	{
-		return errorInstance;
 	}
 
 	public TestCase(File testCaseDirectory, TestSuite testSuite, TestCase parent)
@@ -511,6 +506,30 @@ public class TestCase implements Callable<ExecutionResult>, ReportGenerator
 		return builder.toString();
 	}
 
+	//Start methods for reporting
+
+	/**
+	 * Standard output text from the execution.
+	 * This does not catch all the standard output logged by the execution via System.out or logging frameworks.
+	 * This only returns what is added as standard output for reporting.
+	 * 
+	 * @return
+	 */
+	public String getExecutionOutput4Report()
+	{
+		return executionOutput4Report;
+	}
+
+	/**
+	 * Returns the Throwable instance thats thrown if the execution results in ERROR
+	 * 
+	 * @return
+	 */
+	public Throwable getErrorInstance()
+	{
+		return errorInstance;
+	}
+
 	/**
 	 * Generates report and prints out in the logger
 	 * @param level
@@ -553,7 +572,9 @@ public class TestCase implements Callable<ExecutionResult>, ReportGenerator
 		return this.executionOutput4Report;
 	}
 	
-	
+	/**
+	 * Returns the reason text for FAIL and ERROR cases
+	 */
 	public String getFailureErrorReason()
 	{
 		StringBuilder retSB = new StringBuilder();
@@ -570,8 +591,15 @@ public class TestCase implements Callable<ExecutionResult>, ReportGenerator
 		return retSB.toString();
 	}
 
+	/**
+	 * Returns the amount of time the execution of the test case took in milliseconds.
+	 * Before the execution, this method will return 0
+	 * @return
+	 */
 	public long getExecutionTimeMillisec()
 	{
 		return this.endTimeMillisec - this.startTimeMillisec;
 	}
+	
+	//End methods for reporting
 }

@@ -45,9 +45,20 @@ public abstract class TestStep implements ReportGenerator
 	 * Test step variables
 	 */
 	public Map<String, Object> testStepVariables = null;
+	
+	/**
+	 * ExecutionResult of the TestStep.
+	 */
 	private ExecutionResult executionResult = null;
+	
+	//Start fields for reporting
+	/**
+	 * Reason text for fail or error execution
+	 */
 	private String failureErrorReason = null;
 
+	//End fields for reporting
+	
 	/**
 	 * Execution result of the step
 	 * @return
@@ -60,16 +71,6 @@ public abstract class TestStep implements ReportGenerator
 	public void setExecutionResult(ExecutionResult executionResult)
 	{
 		this.executionResult = executionResult;
-	}
-
-	public String getFailureErrorReason()
-	{
-		return failureErrorReason;
-	}
-
-	public void setFailureErrorReason(String failureErrorReason)
-	{
-		this.failureErrorReason = failureErrorReason;
 	}
 
 	public TestStep(Map<String, Object> testStepInputVariables, File testStepInputFile, TestCase parent, TestSuite testSuite)
@@ -184,6 +185,8 @@ public abstract class TestStep implements ReportGenerator
 		return builder.toString();
 	}
 
+	//Start methods for reporting
+
 	/**
 	 * Generates report and prints out in the logger.
 	 * 
@@ -218,4 +221,21 @@ public abstract class TestStep implements ReportGenerator
 		return ret;
 	}
 
+	/**
+	 * Returns the reason text for FAIL and ERROR cases
+	 */
+	public String getFailureErrorReason()
+	{
+		return failureErrorReason;
+	}
+
+	/**
+	 * Sets the reason text for FAIL and ERROR cases
+	 */
+	public void setFailureErrorReason(String failureErrorReason)
+	{
+		this.failureErrorReason = failureErrorReason;
+	}
+
+	//End methods for reporting
 }
